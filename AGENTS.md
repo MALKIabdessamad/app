@@ -1,11 +1,9 @@
-> [!IMPORTANT]
-
 # Project conventions
 
-- Keep TanStack Start file-based routing and the root Outlet; these are the application's routing foundation.
-- Configure Vite with direct framework, React, Tailwind, and Nitro plugins; preserve SSR and the dist/client and dist/server deployment layout without a proprietary adapter.
-- Keep the server error wrappers and CSRF middleware; they provide readable failures and cross-site request protection.
-- Use local assets and neutral route metadata; the starter must not depend on external placeholder images.
-- Keep error boundaries provider-independent and log caught errors to the console; application code should not require proprietary browser telemetry hooks.
-- Do not rewrite published Git history; synchronized collaborators rely on stable history.
-- Keep SiteFormer's editor support: the `.siteformer/` folder and `siteformer()` first in the Vite plugins. It only runs in `vite dev` (never in builds), is managed by SiteFormer, and must not be edited or removed.
+- TanStack Start with file-based routing (`src/routes`). Keep `src/routes/__root.tsx` and its `<Outlet />`; `src/routeTree.gen.ts` is generated, never edit it.
+- Server-only code (secrets, webhooks, database writes) goes in server functions (`createServerFn`, in `*.functions.ts` files) or `*.server.ts` modules. Never `server-only` (that is Next.js).
+- Keep `src/start.ts` (error handling and CSRF protection), `src/server.ts` and the error boundaries in `__root.tsx`.
+- Design tokens (oklch colours, radius) live in `src/styles.css`: change the theme there. UI primitives are shadcn/ui in `src/components/ui`; import with the `@/` alias (= `src/`).
+- Local assets only (`public/`): no hot-linked placeholder images. Every page sets its own `head()` title and description.
+- Keep the editor support: the `.siteformer/` folder and `siteformer()` first in the Vite plugins of `vite.config.ts`. Dev only, managed by the platform: never edit or remove.
+- Do not rewrite published Git history.
