@@ -1,21 +1,21 @@
 /* eslint-disable */
 /*
- * SiteFormer editor bridge. Loaded only by the dev server (never in a production build), and only
- * active inside the SiteFormer editor's preview frame: it lets the editor pick elements for the
- * chat, edit text in place, follow the current page and see errors. It only talks to the editor
- * with postMessage and never changes files itself.
+ * Editor bridge. Loaded only by the dev server (never in a production build), and only active
+ * inside the editor's preview frame: it lets the editor pick elements for the chat, edit text in
+ * place, follow the current page and see errors. It only talks to the editor with postMessage and
+ * never changes files itself.
  *
- * Managed by SiteFormer: this file is rewritten automatically.
+ * Managed by the platform: this file is rewritten automatically.
  */
 (function () {
   if (typeof window === "undefined") return;
   if (window.parent === window) {
     // The site open in its own tab: live updates were held while the AI worked; show the result.
-    if (import.meta.hot) import.meta.hot.on("siteformer:resync", function () { location.reload(); });
+    if (import.meta.hot) import.meta.hot.on("editor:resync", function () { location.reload(); });
     return;
   }
-  if (window.__siteformer) return;
-  window.__siteformer = true;
+  if (window.__editorBridge) return;
+  window.__editorBridge = true;
 
   var VERSION = 1;
   var BLUE = "#3b82f6";
@@ -30,7 +30,7 @@
   var frame = 0;
 
   function send(message) {
-    message.sf = VERSION;
+    message.bridge = VERSION;
     if (editorOrigin) editor.postMessage(message, editorOrigin);
     else if (outbox.length < 20) outbox.push(message);
   }
@@ -44,7 +44,7 @@
   function mountUi() {
     if (ui && ui.root.isConnected) return ui;
     var root = document.createElement("div");
-    root.setAttribute("data-sf-ui", "");
+    root.setAttribute("data-editor-ui", "");
     root.setAttribute("aria-hidden", "true");
     root.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:2147483647;";
     var hover = document.createElement("div");
@@ -109,13 +109,13 @@
   // ---------------------------------------------------------------- elements
 
   function byLoc(loc) {
-    return loc ? document.querySelector('[data-sf-loc="' + CSS.escape(loc) + '"]') : null;
+    return loc ? document.querySelector('[data-editor-loc="' + CSS.escape(loc) + '"]') : null;
   }
 
   function tagged(node) {
     var el = node && node.nodeType === 1 ? node : node && node.parentElement;
     if (!el || (ui && ui.root.contains(el))) return null;
-    return el.closest("[data-sf-loc]");
+    return el.closest("[data-editor-loc]");
   }
 
   // One plain text child: the case a direct edit can save (and React updates safely afterwards).
@@ -131,7 +131,7 @@
 
   function describe(el) {
     return {
-      loc: el.getAttribute("data-sf-loc"),
+      loc: el.getAttribute("data-editor-loc"),
       tag: el.tagName.toLowerCase(),
       text: (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 300),
       path: currentPath(),
@@ -158,7 +158,7 @@
       ";color:#fff;font:600 11px/16px ui-sans-serif,system-ui,sans-serif;white-space:nowrap;";
     ui.root.appendChild(box);
     ui.root.appendChild(badge);
-    picks.push({ n: 1, el: el, loc: el.getAttribute("data-sf-loc"), box: box, badge: badge });
+    picks.push({ n: 1, el: el, loc: el.getAttribute("data-editor-loc"), box: box, badge: badge });
     redraw();
     send({ type: "pick", n: 1, element: describe(el) });
   }
@@ -208,7 +208,7 @@
     }
     send({
       type: "text-commit",
-      loc: el.getAttribute("data-sf-loc"),
+      loc: el.getAttribute("data-editor-loc"),
       tag: el.tagName.toLowerCase(),
       before: before,
       after: after,
@@ -397,7 +397,7 @@
   window.addEventListener("message", function (e) {
     if (e.source !== editor) return;
     var data = e.data;
-    if (!data || data.sf !== VERSION || typeof data.type !== "string") return;
+    if (!data || data.bridge !== VERSION || typeof data.type !== "string") return;
     if (data.type === "hello") {
       editorOrigin = e.origin;
       var queued = outbox;
@@ -415,5 +415,5 @@
   });
 
   // Tell the editor the bridge is here (it answers with hello).
-  editor.postMessage({ sf: VERSION, type: "here" }, "*");
+  editor.postMessage({ bridge: VERSION, type: "here" }, "*");
 })();

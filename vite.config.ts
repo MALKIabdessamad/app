@@ -1,4 +1,4 @@
-import { siteformer } from "./.siteformer/vite-plugin";
+import { editor } from "./.editor/vite-plugin";
 import { defineConfig } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
@@ -12,7 +12,7 @@ export default defineConfig(({ command }) => ({
     tsconfigPaths: true,
   },
   plugins: [
-    siteformer(),
+    editor(),
     tailwindcss(),
     tanstackStart({
       server: { entry: "server" },

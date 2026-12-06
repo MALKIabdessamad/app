@@ -1,24 +1,24 @@
 /* eslint-disable */
 /**
- * SiteFormer editor support. Development only (`vite dev`): a production build never includes it.
+ * Editor support. Development only (`vite dev`): a production build never includes it.
  *
- * - Tags each JSX element with where it is written (data-sf-loc="src/routes/index.tsx:20:5"),
+ * - Tags each JSX element with where it is written (data-editor-loc="src/routes/index.tsx:20:5"),
  *   so the editor can point a direct edit or the AI at the exact line.
- * - Loads the editor bridge (bridge.js) in the browser. It only does anything inside the
- *   SiteFormer editor's preview frame.
+ * - Loads the editor bridge (bridge.js) in the browser. It only does anything inside the editor's
+ *   preview frame.
  * - While the AI changes the site, holds back live updates, so the preview never shows
  *   half-written files or their errors; it shows the result when the AI is done. Errors show as
  *   a calm note in the editor, never as Vite's red overlay.
  *
- * Managed by SiteFormer: this folder is rewritten automatically. Keep `siteformer()` in vite.config.ts.
+ * Managed by the platform: this folder is rewritten automatically. Keep `editor()` in vite.config.ts.
  */
 import { readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { parseSync, type Plugin } from "vite";
 
-const BRIDGE_ID = "virtual:siteformer-bridge";
-/** SiteFormer keeps an end time (epoch seconds) here while the AI works on the site. */
-const HOLD_FILE = "/tmp/siteformer-hold";
+const BRIDGE_ID = "virtual:editor-bridge";
+/** The platform keeps an end time (epoch seconds) here while the AI works on the site. */
+const HOLD_FILE = "/tmp/editor-hold";
 /** Messages that would change what an open page shows. */
 const HELD = new Set(["update", "full-reload", "prune"]);
 const RESOLVED_BRIDGE_ID = "\0" + BRIDGE_ID;
@@ -73,10 +73,10 @@ function positions(code: string) {
   };
 }
 
-export function siteformer(): Plugin {
+export function editor(): Plugin {
   let root = process.cwd();
   return {
-    name: "siteformer",
+    name: "editor",
     apply: (_config, env) => env.command === "serve" && process.env["VITEST"] === undefined,
     enforce: "pre",
     config(config) {
@@ -101,7 +101,7 @@ export function siteformer(): Plugin {
             if (holding()) return;
             clearInterval(waiting);
             waiting = undefined;
-            send({ type: "custom", event: "siteformer:resync", data: {} });
+            send({ type: "custom", event: "editor:resync", data: {} });
           }, 1000);
           return;
         }
@@ -113,7 +113,7 @@ export function siteformer(): Plugin {
     },
     load(id) {
       if (id !== RESOLVED_BRIDGE_ID) return undefined;
-      const file = join(root, ".siteformer", "bridge.js");
+      const file = join(root, ".editor", "bridge.js");
       this.addWatchFile(file);
       return readFileSync(file, "utf8");
     },
@@ -136,7 +136,7 @@ export function siteformer(): Plugin {
         if (!name || SKIP.has(nameOf(name))) return;
         const { line, column } = at(node.start);
         // An expression, so no file name character can break (or be decoded in) the attribute.
-        inserts.push({ offset: name.end, text: ` data-sf-loc={${JSON.stringify(`${rel}:${line}:${column}`)}}` });
+        inserts.push({ offset: name.end, text: ` data-editor-loc={${JSON.stringify(`${rel}:${line}:${column}`)}}` });
       });
       const client = this.environment
         ? this.environment.config.consumer === "client"

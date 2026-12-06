@@ -20,6 +20,6 @@ bun run dev      # http://localhost:8080
 - `src/components/ui` — shadcn/ui components.
 - `src/styles.css` — design tokens and global styles.
 - `src/start.ts`, `src/server.ts` — request error handling, CSRF protection, server entry.
-- `.siteformer/` — dev-only editor support, managed by the platform.
+- `.editor/` — dev-only editor support, managed by the platform.
 
 No authentication, payments or database are configured: add them when the project needs them.
