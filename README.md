@@ -1,6 +1,6 @@
 # App
 
-TanStack Start · React 19 · TypeScript (strict) · Tailwind CSS v4 · shadcn/ui.
+TanStack Start on Bun · React 19 · TypeScript (strict) · Tailwind CSS v4 · shadcn/ui.
 
 ```sh
 bun install
@@ -11,6 +11,7 @@ bun run dev      # http://localhost:8080
 | --------------- | -------------------------- |
 | `bun run dev`   | development server         |
 | `bun run build` | production build (`dist/`) |
+| `bun run start` | serve the build with Bun   |
 | `bun run test`  | unit tests (Vitest)        |
 | `bun run lint`  | ESLint and Prettier        |
 

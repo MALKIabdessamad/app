@@ -9,11 +9,16 @@
  * - While the AI changes the site, holds back live updates, so the preview never shows
  *   half-written files or their errors; it shows the result when the AI is done. Errors show as
  *   a calm note in the editor, never as Vite's red overlay.
+ * - Compresses the code the dev server sends (Vite sends it raw: megabytes per page, which a
+ *   remote preview feels as seconds of a page that shows but doesn't respond yet).
  *
  * Managed by the platform: this folder is rewritten automatically. Keep `editor()` in vite.config.ts.
  */
 import { readFileSync } from "node:fs";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { join, relative, sep } from "node:path";
+import { promisify } from "node:util";
+import { brotliCompress, constants, gzip } from "node:zlib";
 import { parseSync, type Plugin } from "vite";
 
 const BRIDGE_ID = "virtual:editor-bridge";
@@ -57,6 +62,79 @@ function holding(): boolean {
   }
 }
 
+const brotli = promisify(brotliCompress);
+const gzipped = promisify(gzip);
+/** Text worth compressing. Page HTML streams, so it is left alone. */
+const COMPRESSIBLE = /javascript|css|json|svg|wasm/;
+/** Compressed bodies by encoding and ETag: Vite's prebundled packages are the same every time. */
+const zipped = new Map<string, Buffer>();
+let zippedBytes = 0;
+const ZIPPED_MAX = 64 * 1024 * 1024;
+
+type End = (chunk?: unknown, encoding?: unknown, cb?: unknown) => ServerResponse;
+
+/** Wraps `res.end` for one request: a whole JS/CSS body sent at once goes out compressed. */
+function compress(req: IncomingMessage, res: ServerResponse, next: () => void): void {
+  const accepts = String(req.headers["accept-encoding"] ?? "");
+  const encoding = /\bbr\b/.test(accepts) ? "br" : /\bgzip\b/.test(accepts) ? "gzip" : null;
+  if (!encoding || req.method !== "GET") return next();
+  const end = res.end.bind(res) as End;
+  (res as unknown as { end: End }).end = (chunk, enc, cb) => {
+    const type = String(res.getHeader("content-type") ?? "");
+    if (
+      res.headersSent ||
+      res.statusCode !== 200 ||
+      res.getHeader("content-encoding") !== undefined ||
+      !COMPRESSIBLE.test(type) ||
+      (typeof chunk !== "string" && !Buffer.isBuffer(chunk))
+    ) {
+      return end(chunk, enc, cb);
+    }
+    const body = Buffer.isBuffer(chunk)
+      ? chunk
+      : Buffer.from(chunk, typeof enc === "string" ? (enc as BufferEncoding) : "utf8");
+    if (body.length < 1024) return end(chunk, enc, cb);
+    const etag = res.getHeader("etag");
+    const key = etag ? `${encoding}:${String(etag)}` : null;
+    const done = (out: Buffer) => {
+      res.setHeader("Content-Encoding", encoding);
+      res.setHeader("Content-Length", out.length);
+      res.setHeader("Vary", "Accept-Encoding");
+      end(out, typeof enc === "function" ? enc : cb);
+    };
+    const cached = key ? zipped.get(key) : undefined;
+    if (cached) {
+      done(cached);
+      return res;
+    }
+    const work =
+      encoding === "br"
+        ? brotli(body, {
+            params: {
+              [constants.BROTLI_PARAM_QUALITY]: 5,
+              [constants.BROTLI_PARAM_SIZE_HINT]: body.length,
+            },
+          })
+        : gzipped(body, { level: 6 });
+    work.then(
+      (out) => {
+        if (key && out.length < ZIPPED_MAX / 8) {
+          if (zippedBytes + out.length > ZIPPED_MAX) {
+            zipped.clear();
+            zippedBytes = 0;
+          }
+          zipped.set(key, out);
+          zippedBytes += out.length;
+        }
+        done(out);
+      },
+      () => end(body, cb),
+    );
+    return res;
+  };
+  next();
+}
+
 /** 1-based line and column of each offset. */
 function positions(code: string) {
   const starts = [0];
@@ -87,6 +165,7 @@ export function editor(): Plugin {
       root = config.root;
     },
     configureServer(server) {
+      server.middlewares.use(compress);
       const hot = (server.environments?.client?.hot ?? server.ws) as unknown as {
         send: (...args: Array<unknown>) => void;
       };
