@@ -1,4 +1,4 @@
-import { editor } from "./.editor/vite-plugin";
+import { editor } from "./.visual-edit/vite-plugin";
 import { defineConfig } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";

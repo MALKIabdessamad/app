@@ -6,5 +6,5 @@
 - Design tokens (oklch colours, radius) live in `src/styles.css`: change the theme there. UI primitives are shadcn/ui in `src/components/ui`; import with the `@/` alias (= `src/`).
 - Local assets only (`public/`): no hot-linked placeholder images. Every page sets its own `head()` title and description.
 - A package used in the browser: also list it in `optimizeDeps.include` in `vite.config.ts` (otherwise the first page that imports it makes the dev server rebundle and reload).
-- Keep the editor support: the `.editor/` folder and `editor()` first in the Vite plugins of `vite.config.ts`. Dev only, managed by the platform: never edit or remove.
+- Keep the editor support: the `.visual-edit/` folder and `editor()` first in the Vite plugins of `vite.config.ts`. Dev only, managed by the platform: never edit or remove.
 - Do not rewrite published Git history.

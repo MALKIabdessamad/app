@@ -2,4 +2,4 @@ dist
 .output
 bun.lock
 src/routeTree.gen.ts
-.editor
+.visual-edit

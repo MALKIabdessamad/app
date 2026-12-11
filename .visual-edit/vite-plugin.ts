@@ -192,7 +192,7 @@ export function editor(): Plugin {
     },
     load(id) {
       if (id !== RESOLVED_BRIDGE_ID) return undefined;
-      const file = join(root, ".editor", "bridge.js");
+      const file = join(root, ".visual-edit", "bridge.js");
       this.addWatchFile(file);
       return readFileSync(file, "utf8");
     },
