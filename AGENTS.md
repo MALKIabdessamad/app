@@ -8,3 +8,7 @@
 - A package used in the browser: also list it in `optimizeDeps.include` in `vite.config.ts` (otherwise the first page that imports it makes the dev server rebundle and reload).
 - Keep the editor support: the `.visual-edit/` folder and `editor()` first in the Vite plugins of `vite.config.ts`. Dev only, managed by the platform: never edit or remove.
 - Do not rewrite published Git history.
+
+## Notes
+
+<!-- Lasting decisions and the user's preferences, one short line each: the design brief (audience, tone, accent colour, fonts, corners), brand facts, "never do X". Follow them; add one when something lasting is decided. -->
