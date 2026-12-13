@@ -5,6 +5,8 @@ dist
 .vinxi
 .nitro
 .wrangler
+.vercel
+.netlify
 *.log
 .DS_Store
 .env

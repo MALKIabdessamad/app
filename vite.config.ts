@@ -70,14 +70,10 @@ export default defineConfig(({ command }) => ({
     }),
     ...(command === "build"
       ? [
-          nitro({
-            preset: "bun",
-            output: {
-              dir: "dist",
-              serverDir: "dist/server",
-              publicDir: "dist/client",
-            },
-          }),
+          // Builds for wherever it's built: Vercel, Netlify and Cloudflare are detected on their
+          // own build servers; NITRO_PRESET picks another (e.g. cloudflare-module, node-server);
+          // anywhere else it's a Bun server in .output/ (`bun run start`).
+          nitro({ defaultPreset: "bun" }),
         ]
       : []),
     react(),

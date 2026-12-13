@@ -9,6 +9,15 @@
 - Keep the editor support: the `.visual-edit/` folder and `editor()` first in the Vite plugins of `vite.config.ts`. Dev only, managed by the platform: never edit or remove.
 - Do not rewrite published Git history.
 
+## Deploying
+
+Runs anywhere from the same code (Nitro, `nitro({ defaultPreset: "bun" })` in `vite.config.ts`): don't hard-code a preset or output folder. Asked to deploy, give the user the steps for their host:
+
+- Vercel / Netlify: import the repo; detected on their build, nothing to change. Build `bun run build` (Netlify: publish folder `dist`). Edge Functions are not needed.
+- Cloudflare: Workers Builds is detected (else `NITRO_PRESET=cloudflare-module`); then `npx wrangler deploy` (the build writes the wrangler config, `nodejs_compat` on). Workers are not full Node: no file system, native modules or long-running work.
+- Any server, VPS, Docker, Railway, Render, Fly: `bun install && bun run build && bun run start` (port from `PORT`, default 3000). `NITRO_PRESET=node-server` for Node instead of Bun.
+- Every host: add the `.env` keys in its dashboard (`VITE_` ones before building). Serverless hosts (Vercel, Netlify, Cloudflare) don't keep files or long jobs between requests: store files and state in a database or storage, not on disk.
+
 ## Notes
 
 <!-- Lasting decisions and the user's preferences, one short line each: the design brief (audience, tone, accent colour, fonts, corners), brand facts, "never do X". Follow them; add one when something lasting is decided. -->

@@ -12,7 +12,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "start": "bun dist/server/index.mjs"
+    "start": "bun .output/server/index.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1"
